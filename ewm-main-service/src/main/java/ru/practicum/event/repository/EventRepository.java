@@ -13,7 +13,8 @@ import java.util.Optional;
 
 public interface EventRepository extends
         JpaRepository<Event, Long>,
-        JpaSpecificationExecutor<Event> {
+        JpaSpecificationExecutor<Event>,
+        EventIdRepository {
 
     List<Event> findAllByInitiatorId(Long initiatorId, Pageable pageable);
 

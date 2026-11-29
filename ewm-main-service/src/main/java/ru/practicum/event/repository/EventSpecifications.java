@@ -1,8 +1,11 @@
 package ru.practicum.event.repository;
 
+import jakarta.persistence.criteria.Subquery;
 import org.springframework.data.jpa.domain.Specification;
 import ru.practicum.event.model.Event;
 import ru.practicum.event.model.EventState;
+import ru.practicum.request.model.ParticipationRequest;
+import ru.practicum.request.model.RequestStatus;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -76,5 +79,30 @@ public final class EventSpecifications {
                 paid == null
                         ? cb.conjunction()
                         : cb.equal(root.get("paid"), paid);
+    }
+
+    public static Specification<Event> onlyAvailable(boolean onlyAvailable) {
+        return (root, query, cb) -> {
+            if (!onlyAvailable) {
+                return cb.conjunction();
+            }
+
+            Subquery<Long> confirmedCount = query.subquery(Long.class);
+            var request = confirmedCount.from(ParticipationRequest.class);
+
+            confirmedCount.select(cb.count(request))
+                    .where(
+                            cb.equal(request.get("event"), root),
+                            cb.equal(request.get("status"), RequestStatus.CONFIRMED)
+                    );
+
+            return cb.or(
+                    cb.equal(root.get("participantLimit"), 0),
+                    cb.lt(
+                            confirmedCount,
+                            root.get("participantLimit")
+                    )
+            );
+        };
     }
 }
