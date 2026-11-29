@@ -35,4 +35,12 @@ public record EventFullDto(
         String title,
         Long views
 ) {
+        public EventFullDto withViews(long views) {
+                return new EventFullDto(
+                        id, annotation, category, confirmedRequests,
+                        createdOn, description, eventDate, initiator,
+                        location, paid, participantLimit, publishedOn,
+                        requestModeration, state, title, views
+                );
+        }
 }

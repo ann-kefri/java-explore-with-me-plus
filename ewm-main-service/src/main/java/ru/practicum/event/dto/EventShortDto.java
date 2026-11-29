@@ -20,4 +20,10 @@ public record EventShortDto(
         String title,
         Long views
 ) {
+        public EventShortDto withViews(long views) {
+                return new EventShortDto(
+                        id, annotation, category, confirmedRequests,
+                        eventDate, initiator, paid, title, views
+                );
+        }
 }
