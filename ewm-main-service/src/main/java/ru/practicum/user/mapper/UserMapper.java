@@ -8,7 +8,7 @@ import ru.practicum.user.model.User;
 @Component
 public class UserMapper {
 
-    public UserDto toUserDto(User user) {
+    public static UserDto toUserDto(User user) {
         return new UserDto(
                 user.getId(),
                 user.getEmail(),
@@ -16,7 +16,7 @@ public class UserMapper {
         );
     }
 
-    public UserShortDto toUserShortDto(User user) {
+    public static UserShortDto toUserShortDto(User user) {
         return new UserShortDto(
                 user.getId(),
                 user.getName()

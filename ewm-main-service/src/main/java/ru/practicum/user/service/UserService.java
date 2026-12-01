@@ -22,7 +22,7 @@ import java.util.List;
 public class UserService {
 
     private final UserRepository userRepository;
-    private final UserMapper userMapper;
+
 
     @Transactional
     public UserDto add(NewUserRequest request) {
@@ -32,7 +32,7 @@ public class UserService {
         User user = new User();
         user.setEmail(request.email());
         user.setName(request.name());
-        return userMapper.toUserDto(userRepository.save(user));
+        return UserMapper.toUserDto(userRepository.save(user));
     }
 
     public List<UserDto> getAll(List<Long> ids, int from, int size) {
@@ -43,7 +43,7 @@ public class UserService {
                 : userRepository.findAllByIdIn(ids, pageable);
 
         return users.stream()
-                .map(userMapper::toUserDto)
+                .map(UserMapper::toUserDto)
                 .toList();
     }
 
