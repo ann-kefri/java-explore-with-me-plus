@@ -2,6 +2,7 @@ package ru.practicum.comment.service;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import ru.practicum.comment.dto.CommentDto;
 import ru.practicum.comment.dto.NewCommentDto;
 import ru.practicum.comment.dto.UpdateCommentRequest;
@@ -17,6 +18,7 @@ import ru.practicum.exception.NotFoundException;
 import ru.practicum.user.model.User;
 import ru.practicum.user.repository.UserRepository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -26,19 +28,24 @@ public class CommentService {
     private final UserRepository userRepository;
     private final EventRepository eventRepository;
 
+    @Transactional
     public CommentDto addCommentToEvent(long authorId, NewCommentDto dto) {
         User user = userRepository.findById(authorId)
                 .orElseThrow(() -> new NotFoundException("Author with id: " + authorId + "not found"));
         Event event = eventRepository.findById(dto.eventId())
                 .orElseThrow(() -> new NotFoundException("Event with id: " + dto.eventId() + "not found"));
+        if (!event.getState().equals(EventState.PUBLISHED)) {
+            throw new ConflictException("Event not published");
+        }
         Comment comment = new Comment();
         comment.setText(dto.text());
         comment.setEvent(event);
         comment.setStatus(CommentStatus.PENDING);
         comment.setAuthor(user);
+        comment.setCreated(LocalDateTime.now());
         return CommentMapper.toDto(commentRepository.save(comment));
     }
-
+    @Transactional(readOnly = true)
     public List<CommentDto> getAllCommentsByUserId(long authorId) {
         checkUserExists(authorId);
         List<Comment> comments = commentRepository.findAllByAuthorId(authorId);
@@ -46,43 +53,41 @@ public class CommentService {
                 .map(CommentMapper::toDto)
                 .toList();
     }
-
+    @Transactional(readOnly = true)
     public List<CommentDto> getAllPublishedComments(long eventId) {
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new NotFoundException("Event with id=" + eventId + " was not found"));
         if (!event.getState().equals(EventState.PUBLISHED)) {
-            throw new ConflictException("Event not exist");
+            throw new NotFoundException("Event not exist");
         }
         List<Comment> comments = commentRepository.findAllByEventIdAndStatus(eventId, CommentStatus.PUBLISHED);
         return comments.stream()
                 .map(CommentMapper::toDto)
                 .toList();
     }
-
+    @Transactional
     public CommentDto editMyComment(long authorId, long commentId, UpdateCommentRequest request) {
-        if (request.text() == null || request.text().isEmpty()) {
-            throw new ConflictException("Text is empty");
-        }
         checkUserExists(authorId);
         Comment comment = getComment(authorId, commentId);
         comment.setText(request.text());
+        comment.setStatus(CommentStatus.PENDING);
         return CommentMapper.toDto(commentRepository.save(comment));
     }
-
+    @Transactional
     public void deleteComment(long authorId, long commentId) {
         commentRepository.delete(getComment(authorId, commentId));
     }
-
+    @Transactional(readOnly = true)
     private Comment getComment(long authorId, long commentId) {
         return commentRepository.findByIdAndAuthorId(commentId, authorId)
                 .orElseThrow(() -> new NotFoundException("Comment with comentId and authorId:"
-                        + commentId + " " + authorId + "not found"));
+                        + commentId + " " + authorId + " not found"));
     }
 
     private void checkUserExists(Long userId) {
         if (!userRepository.existsById(userId)) {
             throw new NotFoundException(
-                    "User with id=" + userId + " was not found"
+                    "User with id= " + userId + " was not found"
             );
         }
     }

@@ -38,7 +38,7 @@ public class PrivateCommentController {
         commentService.deleteComment(userId, commentId);
     }
 
-    @GetMapping("{userId}/comments")
+    @GetMapping("/{userId}/comments")
     @ResponseStatus(HttpStatus.OK)
     public List<CommentDto> getComments(@PathVariable long userId) {
         return commentService.getAllCommentsByUserId(userId);
