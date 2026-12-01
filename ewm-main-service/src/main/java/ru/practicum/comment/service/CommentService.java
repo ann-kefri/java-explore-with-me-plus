@@ -59,14 +59,14 @@ public class CommentService {
     }
 
     @Transactional(readOnly = true)
-    public List<CommentDto> getAllPublishedComments(long eventId) {
+    public List<CommentDto> getAllPublishedComments(long eventId, int from, int size) {
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new NotFoundException("Event with id=" + eventId + " was not found"));
         if (!event.getState().equals(EventState.PUBLISHED)) {
             throw new NotFoundException("Event not exist");
         }
-        List<Comment> comments = commentRepository.findAllByEventIdAndStatus(eventId, CommentStatus.PUBLISHED);
-        return comments.stream()
+        Pageable pageable = new OffsetPageRequest(from, size, Sort.by(Sort.Direction.DESC, "created"));
+        return commentRepository.findAllByEventIdAndStatus(eventId, CommentStatus.PUBLISHED, pageable).stream()
                 .map(CommentMapper::toDto)
                 .toList();
     }
