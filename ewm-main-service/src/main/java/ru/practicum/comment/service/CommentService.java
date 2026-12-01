@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 import ru.practicum.comment.dto.CommentDto;
 import ru.practicum.comment.dto.NewCommentDto;
 import ru.practicum.comment.dto.UpdateCommentRequest;
+import ru.practicum.comment.dto.UpdateCommentStatusRequest;
 import ru.practicum.comment.mapper.CommentMapper;
 import ru.practicum.comment.model.Comment;
 import ru.practicum.comment.model.CommentStatus;
@@ -16,6 +17,7 @@ import ru.practicum.common.OffsetPageRequest;
 import ru.practicum.event.model.Event;
 import ru.practicum.event.model.EventState;
 import ru.practicum.event.repository.EventRepository;
+import ru.practicum.exception.BadRequestException;
 import ru.practicum.exception.ConflictException;
 import ru.practicum.exception.NotFoundException;
 import ru.practicum.user.model.User;
@@ -85,10 +87,42 @@ public class CommentService {
         commentRepository.delete(getComment(authorId, commentId));
     }
 
-    private Comment getComment(long authorId, long commentId) {
-        return commentRepository.findByIdAndAuthorId(commentId, authorId)
-                .orElseThrow(() -> new NotFoundException("Comment with comentId and authorId:"
-                        + commentId + " " + authorId + " not found"));
+    @Transactional(readOnly = true)
+    public List<CommentDto> getCommentsForAdmin(CommentStatus status, Long eventId, int from, int size) {
+        Pageable pageable = new OffsetPageRequest(from, size, Sort.by(Sort.Direction.DESC, "created"));
+
+        List<Comment> comments;
+        if (status != null && eventId != null) {
+            comments = commentRepository.findAllByEventIdAndStatus(eventId, status, pageable);
+        } else if (status != null) {
+            comments = commentRepository.findAllByStatus(status, pageable);
+        } else if (eventId != null) {
+            comments = commentRepository.findAllByEventId(eventId, pageable);
+        } else {
+            comments = commentRepository.findAllWithAuthor(pageable);
+        }
+
+        return comments.stream()
+                .map(CommentMapper::toDto)
+                .toList();
+    }
+
+    @Transactional
+    public CommentDto updateCommentStatus(long commentId, UpdateCommentStatusRequest request) {
+        if (request.status() == CommentStatus.PENDING) {
+            throw new BadRequestException("Comment can only be published or rejected, not set back to PENDING");
+        }
+        Comment comment = commentRepository.findByIdWithAuthor(commentId)
+                .orElseThrow(() -> new NotFoundException("Comment with id=" + commentId + " was not found"));
+        comment.setStatus(request.status());
+        return CommentMapper.toDto(comment);
+    }
+
+    @Transactional
+    public void deleteCommentByAdmin(long commentId) {
+        Comment comment = commentRepository.findById(commentId)
+                .orElseThrow(() -> new NotFoundException("Comment with id=" + commentId + " was not found"));
+        commentRepository.delete(comment);
     }
 
     private void checkUserExists(Long userId) {
@@ -97,5 +131,11 @@ public class CommentService {
                     "User with id = " + userId + " was not found"
             );
         }
+    }
+
+    private Comment getComment(long authorId, long commentId) {
+        return commentRepository.findByIdAndAuthorId(commentId, authorId)
+                .orElseThrow(() -> new NotFoundException("Comment with comentId and authorId:"
+                        + commentId + " " + authorId + " not found"));
     }
 }
