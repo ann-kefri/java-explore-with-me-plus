@@ -1,6 +1,7 @@
 package ru.practicum.comment.controller;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -40,7 +41,9 @@ public class PrivateCommentController {
 
     @GetMapping("/{userId}/comments")
     @ResponseStatus(HttpStatus.OK)
-    public List<CommentDto> getComments(@PathVariable long userId) {
-        return commentService.getAllCommentsByUserId(userId);
+    public List<CommentDto> getComments(@PathVariable long userId,
+                                        @RequestParam(defaultValue = "0") @Min(0) int from,
+                                        @RequestParam(defaultValue = "10") @Min(1) int size) {
+        return commentService.getAllCommentsByUserId(userId, from, size);
     }
 }
