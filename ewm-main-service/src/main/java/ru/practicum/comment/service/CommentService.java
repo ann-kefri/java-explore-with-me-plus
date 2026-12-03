@@ -115,7 +115,7 @@ public class CommentService {
         Comment comment = commentRepository.findByIdWithAuthor(commentId)
                 .orElseThrow(() -> new NotFoundException("Comment with id=" + commentId + " was not found"));
         comment.setStatus(request.status());
-        return CommentMapper.toDto(comment);
+        return CommentMapper.toDto(commentRepository.save(comment));
     }
 
     @Transactional

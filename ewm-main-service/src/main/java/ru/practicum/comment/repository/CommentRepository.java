@@ -17,6 +17,7 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
     @EntityGraph(attributePaths = {"author"})
     List<Comment> findAllByEventIdAndStatus(long eventId, CommentStatus status, Pageable pageable);
 
+    @EntityGraph(attributePaths = {"author"})
     Optional<Comment> findByIdAndAuthorId(long id, long authorId);
 
     @EntityGraph(attributePaths = "author")
