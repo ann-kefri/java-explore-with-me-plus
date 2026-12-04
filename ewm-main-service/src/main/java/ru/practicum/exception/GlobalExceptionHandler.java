@@ -18,7 +18,8 @@ public class GlobalExceptionHandler {
             ConstraintViolationException.class,
             MethodArgumentNotValidException.class,
             MethodArgumentTypeMismatchException.class,
-            HttpMessageNotReadableException.class
+            HttpMessageNotReadableException.class,
+            BadRequestException.class,
     })
     public ResponseEntity<ApiError> handleBadRequest(Exception ex) {
         return buildResponse(
